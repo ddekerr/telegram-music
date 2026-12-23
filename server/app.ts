@@ -85,12 +85,12 @@ export function createApp(config: Config, repo: SongRepo, webDir = 'dist') {
   async function api(req: IncomingMessage, path: string): Promise<unknown> {
     const initData = req.headers.authorization?.replace(/^tma /, '') ?? '';
     const userId = verifyInitData(initData, config.token);
-    if (userId === null) throw new HttpError(401, 'Відкрийте застосунок через Telegram');
-
-    const admin = config.adminIds.includes(userId);
+    const admin = userId !== null && config.adminIds.includes(userId);
     const method = req.method;
     if (method === 'GET' && path === '/api/me') return { admin };
     if (method === 'GET' && path === '/api/songs') return repo.list();
+    // Читати можна всім, зокрема з браузера. Змінювати лише адмінам із Telegram.
+    if (method !== 'GET' && userId === null) throw new HttpError(401, 'Відкрийте застосунок через Telegram');
     if (method !== 'GET' && !admin) throw new HttpError(403, 'Лише для адмінів');
 
     if (method === 'POST' && path === '/api/songs') {

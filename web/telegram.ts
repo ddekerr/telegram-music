@@ -7,7 +7,10 @@ interface WebApp {
   BackButton: { show(): void; hide(): void; onClick(fn: () => void): void; offClick(fn: () => void): void };
 }
 
-export const tg = (window as unknown as { Telegram: { WebApp: WebApp } }).Telegram.WebApp;
+// У звичайному браузері скрипт Telegram може не завантажитися, а initData порожній.
+const webApp = (window as unknown as { Telegram?: { WebApp: WebApp } }).Telegram?.WebApp;
+
+export const tg = webApp?.initData ? webApp : undefined;
 
 export const confirmAction = (message: string) =>
-  new Promise<boolean>((done) => tg.showConfirm(message, done));
+  new Promise<boolean>((done) => (tg ? tg.showConfirm(message, done) : done(window.confirm(message))));

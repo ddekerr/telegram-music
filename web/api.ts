@@ -6,7 +6,7 @@ async function request<T>(method: string, path: string, body?: BodyInit, headers
   const response = await fetch(path, {
     method,
     body,
-    headers: { Authorization: `tma ${tg.initData}`, ...headers },
+    headers: { Authorization: `tma ${tg?.initData ?? ''}`, ...headers },
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error);

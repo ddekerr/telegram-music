@@ -11,7 +11,10 @@ export function Linkified(props: { text: string }) {
         /^https?:\/\//.test(piece) ? (
           <a
             href={piece}
+            target="_blank"
+            rel="noreferrer"
             onClick={(event) => {
+              if (!tg) return; // у браузері посилання відкривається саме
               event.preventDefault();
               tg.openLink(piece);
             }}

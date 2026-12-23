@@ -80,9 +80,18 @@ export function SongPage(props: Props) {
               <audio controls src={`/files/${file.stored}`} />
             </Show>
             <Show when={file.mime === 'application/pdf'}>
-              <button class="row" onClick={() => tg.openLink(new URL(`/files/${file.stored}`, location.href).href)}>
+              <a
+                class="file"
+                href={`/files/${file.stored}`}
+                target="_blank"
+                onClick={(event) => {
+                  if (!tg) return;
+                  event.preventDefault();
+                  tg.openLink(event.currentTarget.href);
+                }}
+              >
                 📄 {file.name}
-              </button>
+              </a>
             </Show>
             <Show when={props.admin}>
               <button class="danger" onClick={() => removeFile(file)}>

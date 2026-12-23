@@ -74,21 +74,21 @@ export function App() {
     });
 
   onSettled(() => {
-    tg.ready();
-    tg.expand();
-    tg.BackButton.onClick(back);
+    tg?.ready();
+    tg?.expand();
+    tg?.BackButton.onClick(back);
     void run(async () => {
       setAdmin((await api.me()).admin);
       await loadSongs();
     });
-    return () => tg.BackButton.offClick(back);
+    return () => tg?.BackButton.offClick(back);
   });
 
   createEffect(
     () => screen(),
     (name) => {
-      if (name === 'list') tg.BackButton.hide();
-      else tg.BackButton.show();
+      if (name === 'list') tg?.BackButton.hide();
+      else tg?.BackButton.show();
     },
   );
 
@@ -98,6 +98,10 @@ export function App() {
         <p class="error" role="alert">
           {error()}
         </p>
+      </Show>
+      {/* У Telegram є власна кнопка «Назад», у браузері потрібна своя. */}
+      <Show when={!tg && screen() !== 'list'}>
+        <button onClick={back}>‹ До списку</button>
       </Show>
       <Switch>
         <Match when={screen() === 'list'}>

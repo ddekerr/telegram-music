@@ -39,8 +39,10 @@ test('підроблений або прострочений initData відхи
   assert.equal(verifyInitData(initData(1, 1000), TOKEN), null);
 });
 
-test('без Telegram доступу немає, не-адмін тільки читає', async () => {
-  assert.equal((await fetch(`${base}/api/songs`)).status, 401);
+test('читати можуть усі, змінювати лише адмін із Telegram', async () => {
+  assert.equal((await fetch(`${base}/api/songs`)).status, 200);
+  assert.deepEqual(await (await fetch(`${base}/api/me`)).json(), { admin: false });
+  assert.equal((await fetch(`${base}/api/songs`, { method: 'POST', body: '{"title":"x"}' })).status, 401);
   assert.equal((await call(2, 'GET', '/api/songs')).status, 200);
   assert.equal((await call(2, 'POST', '/api/songs', '{"title":"x"}')).status, 403);
 });
