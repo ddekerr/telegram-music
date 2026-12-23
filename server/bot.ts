@@ -1,76 +1,50 @@
-import type { Config } from './config.ts';
+import { createHmac } from 'node:crypto';
+import { adminIds, type Env } from './env.ts';
 
-interface Message {
-  message_id: number;
-  text?: string;
-  chat: { id: number; type: string };
-  from?: { id: number };
+export interface Update {
+  message?: { text?: string; chat: { id: number; type: string }; from?: { id: number } };
 }
 
-/** Мінімальний бот: кнопка відкриття застосунку, /pin і /id. Бібліотека для цього не потрібна. */
-export async function runBot(config: Config) {
-  async function call<T>(method: string, body: object = {}): Promise<T> {
-    const response = await fetch(`https://api.telegram.org/bot${config.token}/${method}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(40_000),
+/** Секрет вебхука виводиться з токена, тож окремо його налаштовувати не треба. */
+export const webhookSecret = (token: string) => createHmac('sha256', token).update('webhook').digest('hex');
+
+export async function callTelegram<T>(token: string, method: string, body: object = {}): Promise<T> {
+  const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = (await response.json()) as { ok: boolean; result: T; description?: string };
+  if (!data.ok) throw new Error(`${method}: ${data.description}`);
+  return data.result;
+}
+
+export async function handleUpdate(update: Update, env: Env, appUrl: string): Promise<void> {
+  const message = update.message;
+  if (!message?.text) return;
+  // У групі команда може мати вигляд /pin@bot_username.
+  const command = message.text.split(/\s+/)[0]!.split('@')[0];
+  const isAdmin = adminIds(env).includes(message.from?.id ?? 0);
+  const call = <T>(method: string, body: object = {}) => callTelegram<T>(env.BOT_TOKEN, method, body);
+  const reply = (text: string, extra: object = {}) =>
+    call<{ message_id: number }>('sendMessage', { chat_id: message.chat.id, text, ...extra });
+
+  if (command === '/id' && isAdmin) {
+    await reply(`chat_id: ${message.chat.id}\nuser_id: ${message.from!.id}`);
+  } else if (command === '/start' && message.chat.type === 'private') {
+    await reply('База пісень', {
+      reply_markup: { inline_keyboard: [[{ text: '📚 Відкрити', web_app: { url: appUrl } }]] },
     });
-    const data = (await response.json()) as { ok: boolean; result: T; description?: string };
-    if (!data.ok) throw new Error(`${method}: ${data.description}`);
-    return data.result;
-  }
-
-  async function handle(message: Message, username: string) {
-    const [command = ''] = (message.text ?? '').split(/\s+/);
-    const name = command.replace(`@${username}`, '');
-    const isAdmin = config.adminIds.includes(message.from?.id ?? 0);
-    const reply = (text: string, extra: object = {}) =>
-      call<Message>('sendMessage', { chat_id: message.chat.id, text, ...extra });
-
-    if (name === '/id' && isAdmin) {
-      await reply(`chat_id: ${message.chat.id}\nuser_id: ${message.from!.id}`);
-    } else if (name === '/start' && message.chat.type === 'private' && config.webAppUrl) {
-      await reply('База пісень', {
-        reply_markup: { inline_keyboard: [[{ text: '📚 Відкрити', web_app: { url: config.webAppUrl } }]] },
-      });
-    } else if (name === '/pin' && isAdmin && message.chat.id === config.groupId) {
-      // У групах кнопка web_app не працює, тому звичайне посилання на Mini App.
-      const url = `https://t.me/${username}?startapp`;
-      const sent = await reply('🎵 База пісень', {
-        reply_markup: { inline_keyboard: [[{ text: '📚 Відкрити пісні', url }]] },
-      });
-      await call('pinChatMessage', {
-        chat_id: message.chat.id,
-        message_id: sent.message_id,
-        disable_notification: true,
-      }).catch(() => reply('Не вдалося закріпити: дайте боту це право або закріпіть вручну.'));
-    }
-  }
-
-  const { username } = await call<{ username: string }>('getMe');
-  if (config.webAppUrl) {
-    await call('setChatMenuButton', {
-      menu_button: { type: 'web_app', text: 'Пісні', web_app: { url: config.webAppUrl } },
+  } else if (command === '/pin' && isAdmin && message.chat.id === Number(env.SONGBOOK_CHAT_ID)) {
+    // У групах кнопка web_app не працює, тому звичайне посилання на Mini App.
+    const { username } = await call<{ username: string }>('getMe');
+    const sent = await reply('🎵 База пісень', {
+      reply_markup: { inline_keyboard: [[{ text: '📚 Відкрити пісні', url: `https://t.me/${username}?startapp` }]] },
     });
-  }
-  console.log(`@${username} запущено`);
-
-  let offset = 0;
-  for (;;) {
-    try {
-      const updates = await call<{ update_id: number; message?: Message }[]>('getUpdates', {
-        offset,
-        timeout: 30,
-        allowed_updates: ['message'],
-      });
-      for (const update of updates) {
-        offset = update.update_id + 1;
-        if (update.message) await handle(update.message, username).catch(console.error);
-      }
-    } catch (error) {
-      console.error(error);
-      await new Promise((done) => setTimeout(done, 3000));
-    }
+    await call('pinChatMessage', {
+      chat_id: message.chat.id,
+      message_id: sent.message_id,
+      disable_notification: true,
+    }).catch(() => reply('Не вдалося закріпити: дайте боту це право або закріпіть вручну.'));
   }
 }

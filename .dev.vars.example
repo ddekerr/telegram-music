@@ -1,0 +1,4 @@
+# Локальна розробка. Скопіюйте в .dev.vars (у git не потрапляє).
+BOT_TOKEN=
+ADMIN_IDS=
+SONGBOOK_CHAT_ID=

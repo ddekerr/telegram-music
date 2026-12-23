@@ -1,41 +1,36 @@
 # telegram-music
 
-Telegram Mini App на Solid.js: база пісень гурту з матеріалами під кожен інструмент.
+Telegram Mini App на Solid.js: база пісень гурту. Працює на Cloudflare.
 
-## Залежності
-
-| Пакет | Навіщо |
+| Що | Де |
 |---|---|
-| `solid-js`, `@solidjs/web` | інтерфейс, Solid 2 (єдине, що потрапляє в застосунок) |
-| `vite`, `@solidjs/vite-plugin` | збірка |
-| `typescript`, `@types/node` | перевірка типів |
+| Інтерфейс | Workers static assets |
+| API та бот (вебхук) | Worker |
+| Пісні й тексти | D1 |
+| Фото, PDF, аудіо | R2 (у базі лише ключі файлів) |
 
-Сервер, база, бот і тести на вбудованому в Node 24: `node:http`, `node:sqlite`, `fetch`, `node:test`.
-Скрипт `telegram-web-app.js` підключається з telegram.org.
+## Деплой із GitHub
 
-## Запуск
+1. Cloudflare → R2: увімкнути R2 (може попросити картку).
+2. Workers & Pages → Worker, підключений до репо, з назвою `telegram-music`.
+   - Build command: `npm run build`
+   - Deploy command: `npm run deploy`
+3. Settings → Variables and Secrets, тип **Secret**: `BOT_TOKEN`, `ADMIN_IDS`, `SONGBOOK_CHAT_ID`.
+4. Кожен пуш у `main` деплоїться сам. База D1 і bucket створюються під час першого деплою.
+5. Один раз локально: `cp .dev.vars.example .dev.vars`, вписати `BOT_TOKEN`,
+   потім `npm ci && npm run telegram -- https://telegram-music.ВАШ-АКАУНТ.workers.dev`
+6. @BotFather → бот → Bot Settings → Configure Mini App → Enable, та сама адреса.
+7. Додати бота в групу адміном, `/id`, оновити `SONGBOOK_CHAT_ID`, потім `/pin`.
 
-1. @BotFather → токен. `cp .env.example .env`, вписати `BOT_TOKEN`, `ADMIN_IDS`.
-2. Отримати HTTPS-адресу, наприклад `cloudflared tunnel --url http://localhost:3000`, вписати у `WEBAPP_URL`.
-3. @BotFather → `/mybots` → бот → Bot Settings → Configure Mini App → Enable, та сама адреса.
-4. `npm ci && npm run build && npm start`
-5. Додати бота в групу адміном (право закріплювати), `/id`, вписати `SONGBOOK_CHAT_ID`, перезапустити.
-6. У групі напишіть `/pin`: бот надішле й закріпить кнопку відкриття застосунку.
+## Локально
 
-Адреса тимчасового тунелю змінюється після перезапуску: оновіть `.env` і BotFather.
-Для постійної роботи потрібен домен із HTTPS. Docker: `docker compose up -d --build`.
+`npm ci`, заповнити `.dev.vars`, `npm run dev` → http://localhost:8787
+(локальні D1 і R2, хмарні дані не чіпаються; бот-команди локально не працюють, бо вебхук дивиться в хмару).
 
-## Користування
+## Доступ
 
-- Кнопка в групі відкриває застосунок; інструмент обирається вкладкою й запам'ятовується на пристрої.
-- Переглядати може кожен: у Telegram або в браузері за адресою `WEBAPP_URL` (локально `http://localhost:3000`).
-- Додавати й редагувати лише `ADMIN_IDS` і тільки через Telegram.
-- Файли: фото, PDF, аудіо до 20 МБ, скільки завгодно. Посилання в тексті клікабельні.
+Переглядати може кожен, хто знає адресу. Додавати й редагувати лише `ADMIN_IDS` через Telegram.
 
-## Не забути
+## Перевірка
 
-- Дані в `data/` (`bot.db` і `files/`). **Бекапу немає**, копіюйте теку.
-- Файли, додані в стару версію бота, треба завантажити заново. Тексти збережуться.
-- `.env` не комітити.
-
-Перевірка: `npm test`, `npm run typecheck`
+`npm test`, `npm run typecheck`

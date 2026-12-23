@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Має збігатися з назвою Worker у панелі Cloudflare.
+  "name": "telegram-music",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist" },
+  // Без id: wrangler сам створить базу та bucket під час першого деплою.
+  "d1_databases": [{ "binding": "DB" }],
+  "r2_buckets": [{ "binding": "FILES" }],
+  "observability": { "enabled": true }
+}
