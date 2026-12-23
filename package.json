@@ -1,0 +1,28 @@
+{
+  "name": "telegram-music",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram Mini App: база пісень гурту",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "vite build",
+    "build:watch": "vite build --watch",
+    "start": "node --env-file=.env server/index.ts",
+    "dev": "node --env-file=.env --watch server/index.ts",
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
